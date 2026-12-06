@@ -1,0 +1,63 @@
+# Production configuration — the one that produced Table III.
+#
+# Transcribed from docs/logs/submission/log.txt, which is the header the
+# submission run actually printed. These values are mirrored in
+# msdinosam/config.py; this file documents them in one readable place and is
+# what to diff a new run's log header against.
+#
+# ONE configuration for all eight categories. No per-category exception, no
+# per-category mask-merging rule, no category excluded.
+
+name: production
+paper_table: III
+
+backbone:
+  model: v3_large                 # facebook/dinov3-vitl16-pretrain-lvd1689m
+  patch: 16
+  # Indices on a 12-layer scale, rescaled to the real depth:
+  # [2..9] -> [4,6,8,10,12,14,16,18] on 24 layers.
+  layers: [2, 3, 4, 5, 6, 7, 8, 9]
+  amp: true                       # fp16 autocast in the encoder only
+  tf32: true
+
+windowing:
+  # (tiles_per_side, patch_grid_per_tile)
+  scales: [[3, 48], [2, 36]]
+  overlap: 2                      # stride = half a crop
+  # Derived, for cross-checking:
+  #   fine     25 windows @ 768^2 -> grid 144^2 -> 57,600 tokens
+  #   context   9 windows @ 576^2 -> grid  72^2 -> 11,664 tokens
+  #   total                                        69,264 tokens per image
+
+bank:
+  cand_size: 200000
+  bank_size: 50000
+  coreset_dproj: 128              # random projection for greedy k-center
+  max_train: 200                  # training images used to build the bank
+  n_val: 16                       # held-out normals for (mu, sigma) and tau
+  seed: 0
+
+fusion:
+  method: max_z                   # element-wise max of the two z-scores
+  canvas: 256
+  smooth_kernel: 5
+  smooth_sigma: 4.0               # truncated at +/-2 px: effectively a 5x5 box
+  guided_eps: 1.0e-3
+
+threshold:
+  rule: percentile_scaled         # tau = gain * P_pct(held-out normal pixels)
+  percentile: 95.0
+  gain: 1.15
+
+refinement:
+  sam: facebook/sam-vit-base
+  min_area: 400                   # smallest component that becomes a prompt
+  max_prompts: 8                  # keep the largest 8
+  max_area_frac: 0.35             # drop a mask covering more than 35%
+  closing: true                   # measured slightly NEGATIVE; see Table V
+  fill_holes: true
+
+evaluation:
+  splits: [test_private, test_private_mixed]
+  aupro_res: 512
+  fpr_limit: 0.05

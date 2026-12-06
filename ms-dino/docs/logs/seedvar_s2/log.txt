@@ -1,0 +1,38 @@
+[18:44:42] ========================================================================================================
+[18:44:42] eval_transfer data=../data cats=['can', 'fabric', 'vial', 'walnuts']
+[18:44:42] CONFIG NGUYEN SI AD2: layers=[4, 6, 8, 10, 12, 14, 16, 18] scales=[(3, 48), (2, 36)] ov=2 bank=50000 cand=200000 max_train=200 rule=p95x1.15
+[18:44:42]   [can] dung bank tu 200 anh train ...
+[19:06:15]   [can] bank xong, thr=41.9223 (1292s)
+[19:25:20]   [can] n=162 (bad=90) I_AUROC=0.5037 I_AP=0.5929 I_F1max=0.7317 P_AUROC=0.9047 P_AP=0.0017 P_F1max=0.0095 AUPRO=0.5626 AUPRO005=0.2501 SegF1=0.0025 SegF1_thr=0.0043 SegF1best=0.0052  thr=41.92/best=42.76  (2437s)
+[19:25:20]   [can] @256  P_AUROC=0.8753 P_AP=0.0015 P_F1max=0.0089 AUPRO=0.5756 AUPRO005=0.2725
+[19:25:20]   [can] da xoa bank cache (--keep_banks 0)
+[19:25:20]   [fabric] dung bank tu 200 anh train ...
+[19:47:51]   [fabric] bank xong, thr=39.6896 (1351s)
+[20:07:08]   [fabric] n=156 (bad=90) I_AUROC=0.9340 I_AP=0.9482 I_F1max=0.9195 P_AUROC=0.8265 P_AP=0.1338 P_F1max=0.2273 AUPRO=0.8726 AUPRO005=0.7733 SegF1=0.8812 SegF1_thr=0.1967 SegF1best=0.2138  thr=39.69/best=37.95  (2508s)
+[20:07:08]   [fabric] @256  P_AUROC=0.8263 P_AP=0.1330 P_F1max=0.2273 AUPRO=0.9651 AUPRO005=0.7598
+[20:07:08]   [fabric] da xoa bank cache (--keep_banks 0)
+[20:07:08]   [vial] dung bank tu 200 anh train ...
+[20:28:15]   [vial] bank xong, thr=40.2885 (1267s)
+[20:46:15]   [vial] n=140 (bad=105) I_AUROC=0.7927 I_AP=0.8595 I_F1max=0.9369 P_AUROC=0.9360 P_AP=0.4319 P_F1max=0.4204 AUPRO=0.9385 AUPRO005=0.8088 SegF1=0.4181 SegF1_thr=0.4058 SegF1best=0.4113  thr=40.29/best=40.79  (2347s)
+[20:46:15]   [vial] @256  P_AUROC=0.9359 P_AP=0.4309 P_F1max=0.4205 AUPRO=0.9380 AUPRO005=0.7788
+[20:46:15]   [vial] da xoa bank cache (--keep_banks 0)
+[20:46:15]   [walnuts] dung bank tu 200 anh train ...
+[21:08:42]   [walnuts] bank xong, thr=43.9360 (1346s)
+[21:27:55]   [walnuts] n=150 (bad=90) I_AUROC=0.9467 I_AP=0.9669 I_F1max=0.8966 P_AUROC=0.9539 P_AP=0.7141 P_F1max=0.7274 AUPRO=0.7356 AUPRO005=0.5138 SegF1=0.7774 SegF1_thr=0.6585 SegF1best=0.7239  thr=43.94/best=42.51  (2499s)
+[21:27:55]   [walnuts] @256  P_AUROC=0.9537 P_AP=0.7132 P_F1max=0.7283 AUPRO=0.7464 AUPRO005=0.5511
+[21:27:55]   [walnuts] da xoa bank cache (--keep_banks 0)
+[21:27:55] ========================================================================================================
+[21:27:55] cat             I_AUROC      I_AP   I_F1max   P_AUROC      P_AP   P_F1max     AUPRO  AUPRO005     SegF1 SegF1_thr SegF1best
+[21:27:55] can              0.5037    0.5929    0.7317    0.9047    0.0017    0.0095    0.5626    0.2501    0.0025    0.0043    0.0052
+[21:27:55] fabric           0.9340    0.9482    0.9195    0.8265    0.1338    0.2273    0.8726    0.7733    0.8812    0.1967    0.2138
+[21:27:55] vial             0.7927    0.8595    0.9369    0.9360    0.4319    0.4204    0.9385    0.8088    0.4181    0.4058    0.4113
+[21:27:55] walnuts          0.9467    0.9669    0.8966    0.9539    0.7141    0.7274    0.7356    0.5138    0.7774    0.6585    0.7239
+[21:27:55] MEAN             0.7943    0.8419    0.8712    0.9053    0.3204    0.3462    0.7773    0.5865    0.5198    0.3163    0.3385
+[21:27:55] 
+[21:27:55] --- @256 (giao thuc chuan cua cac paper VisA: map va GT cung resize ve 256) ---
+[21:27:55] cat             P_AUROC@256      P_AP@256   P_F1max@256     AUPRO@256  AUPRO005@256
+[21:27:55] can                  0.8753        0.0015        0.0089        0.5756        0.2725
+[21:27:55] fabric               0.8263        0.1330        0.2273        0.9651        0.7598
+[21:27:55] vial                 0.9359        0.4309        0.4205        0.9380        0.7788
+[21:27:55] walnuts              0.9537        0.7132        0.7283        0.7464        0.5511
+[21:27:55] MEAN                 0.8978        0.3196        0.3462        0.8063        0.5906

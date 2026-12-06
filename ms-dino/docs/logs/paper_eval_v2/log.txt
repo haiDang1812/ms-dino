@@ -1,0 +1,96 @@
+[10:15:25] ====================================================================================================
+[10:15:25] eval_paper KHONG-LOCQ cats=['can', 'fabric', 'fruit_jelly', 'rice', 'sheet_metal', 'vial', 'wallplugs', 'walnuts'] eval_res=512 sam=facebook/sam-vit-base
+[10:15:25] [can] 162 anh (bad=90 good=72) thr=42.0391
+[10:28:16] [can] SegF1 A1_thr=0.0039 A2_close=0.0038 A3_fill=0.0038 A4_SAM=0.0022 A5_noGuided=0.0031 A6_noCtx=0.0027 A7_noClose=0.0022  (771s)
+[10:28:16] [can] A4 metric I_AUROC=0.5009 I_AP=0.5874 I_F1max=0.7317 P_AUROC=0.9081 P_AP=0.0016 P_F1max=0.0087 AUPRO=0.5199 AUPRO005=0.2544
+[10:28:18] [can] SegF1 theo dieu kien chup: overexposed=0.0085  regular=0.0107  shift_1=0.0036  shift_2=0.0009  shift_3=0.0009  underexposed=0.0105
+[10:28:18] [fabric] 156 anh (bad=90 good=66) thr=39.6909
+[10:42:26] [fabric] SegF1 A1_thr=0.1973 A2_close=0.2005 A3_fill=0.3623 A4_SAM=0.8789 A5_noGuided=0.8632 A6_noCtx=0.5306 A7_noClose=0.8844  (848s)
+[10:42:26] [fabric] A4 metric I_AUROC=0.9333 I_AP=0.9487 I_F1max=0.9249 P_AUROC=0.8273 P_AP=0.1339 P_F1max=0.2270 AUPRO=0.8736 AUPRO005=0.7688
+[10:42:27] [fabric] SegF1 theo dieu kien chup: overexposed=0.9329  regular=0.9339  shift_1=0.9309  shift_2=0.7788  shift_3=0.7983  underexposed=0.9338
+[10:42:28] [fruit_jelly] 80 anh (bad=60 good=20) thr=42.4603
+[10:51:27] [fruit_jelly] SegF1 A1_thr=0.3051 A2_close=0.3075 A3_fill=0.3075 A4_SAM=0.3911 A5_noGuided=0.3905 A6_noCtx=0.3512 A7_noClose=0.3955  (540s)
+[10:51:27] [fruit_jelly] A4 metric I_AUROC=0.9158 I_AP=0.9709 I_F1max=0.9375 P_AUROC=0.9434 P_AP=0.3592 P_F1max=0.3937 AUPRO=0.8591 AUPRO005=0.5560
+[10:51:28] [fruit_jelly] SegF1 theo dieu kien chup: overexposed=0.3904  regular=0.4011  shift_1=0.3826  underexposed=0.3901
+[10:51:28] [rice] 132 anh (bad=90 good=42) thr=41.0665
+[11:04:06] [rice] SegF1 A1_thr=0.7408 A2_close=0.7399 A3_fill=0.7399 A4_SAM=0.6654 A5_noGuided=0.6472 A6_noCtx=0.6353 A7_noClose=0.6638  (758s)
+[11:04:06] [rice] A4 metric I_AUROC=0.7336 I_AP=0.8969 I_F1max=0.8108 P_AUROC=0.9838 P_AP=0.7930 P_F1max=0.7517 AUPRO=0.6791 AUPRO005=0.5628
+[11:04:08] [rice] SegF1 theo dieu kien chup: overexposed=0.6451  regular=0.6641  shift_1=0.6603  shift_2=0.6951  shift_3=0.6897  underexposed=0.6409
+[11:04:08] [sheet_metal] 114 anh (bad=90 good=24) thr=41.1523
+[11:18:40] [sheet_metal] SegF1 A1_thr=0.3068 A2_close=0.3075 A3_fill=0.3075 A4_SAM=0.3535 A5_noGuided=0.3519 A6_noCtx=0.3063 A7_noClose=0.3475  (872s)
+[11:18:40] [sheet_metal] A4 metric I_AUROC=0.9032 I_AP=0.9759 I_F1max=0.9249 P_AUROC=0.8207 P_AP=0.2397 P_F1max=0.3316 AUPRO=0.7320 AUPRO005=0.5615
+[11:18:41] [sheet_metal] SegF1 theo dieu kien chup: overexposed=0.3539  regular=0.3880  shift_1=0.3319  shift_2=0.3367  shift_3=0.3598  underexposed=0.3511
+[11:18:41] [vial] 140 anh (bad=105 good=35) thr=40.2182
+[11:34:56] [vial] SegF1 A1_thr=0.4070 A2_close=0.4076 A3_fill=0.4111 A4_SAM=0.4158 A5_noGuided=0.4050 A6_noCtx=0.3821 A7_noClose=0.4252  (975s)
+[11:34:56] [vial] A4 metric I_AUROC=0.7921 I_AP=0.8601 I_F1max=0.9369 P_AUROC=0.9360 P_AP=0.4315 P_F1max=0.4203 AUPRO=0.9271 AUPRO005=0.7939
+[11:34:57] [vial] SegF1 theo dieu kien chup: overexposed=0.4141  regular=0.4405  shift_1=0.4166  shift_2=0.4324  shift_3=0.3828  shift_4=0.4080  underexposed=0.4259
+[11:34:57] [wallplugs] 150 anh (bad=90 good=60) thr=41.0856
+[11:51:27] [wallplugs] SegF1 A1_thr=0.1908 A2_close=0.1884 A3_fill=0.1884 A4_SAM=0.2262 A5_noGuided=0.1999 A6_noCtx=0.2752 A7_noClose=0.2413  (990s)
+[11:51:27] [wallplugs] A4 metric I_AUROC=0.7028 I_AP=0.7354 I_F1max=0.7965 P_AUROC=0.9342 P_AP=0.3749 P_F1max=0.4208 AUPRO=0.7935 AUPRO005=0.5365
+[11:51:29] [wallplugs] SegF1 theo dieu kien chup: overexposed=0.6148  regular=0.6223  shift_1=0.2189  shift_2=0.1329  shift_3=0.1448  underexposed=0.6252
+[11:51:29] [walnuts] 150 anh (bad=90 good=60) thr=43.9756
+[12:06:48] [walnuts] SegF1 A1_thr=0.6637 A2_close=0.6717 A3_fill=0.6775 A4_SAM=0.7788 A5_noGuided=0.7755 A6_noCtx=0.6192 A7_noClose=0.7626  (919s)
+[12:06:48] [walnuts] A4 metric I_AUROC=0.9543 I_AP=0.9712 I_F1max=0.8990 P_AUROC=0.9539 P_AP=0.7154 P_F1max=0.7268 AUPRO=0.7408 AUPRO005=0.5228
+[12:06:49] [walnuts] SegF1 theo dieu kien chup: overexposed=0.7758  regular=0.7716  shift_1=0.7752  shift_2=0.7872  shift_3=0.7867  underexposed=0.7764
+[12:06:49] ====================================================================================================
+[12:06:49] (3) ABLATION THANH PHAN — SegF1, test_public, KHONG locq
+[12:06:49] cat                 A1_thr     A2_close      A3_fill       A4_SAM  A5_noGuided     A6_noCtx   A7_noClose
+[12:06:49] can                 0.0039       0.0038       0.0038       0.0022       0.0031       0.0027       0.0022
+[12:06:49] fabric              0.1973       0.2005       0.3623       0.8789       0.8632       0.5306       0.8844
+[12:06:49] fruit_jelly         0.3051       0.3075       0.3075       0.3911       0.3905       0.3512       0.3955
+[12:06:49] rice                0.7408       0.7399       0.7399       0.6654       0.6472       0.6353       0.6638
+[12:06:49] sheet_metal         0.3068       0.3075       0.3075       0.3535       0.3519       0.3063       0.3475
+[12:06:49] vial                0.4070       0.4076       0.4111       0.4158       0.4050       0.3821       0.4252
+[12:06:49] wallplugs           0.1908       0.1884       0.1884       0.2262       0.1999       0.2752       0.2413
+[12:06:49] walnuts             0.6637       0.6717       0.6775       0.7788       0.7755       0.6192       0.7626
+[12:06:49] MEAN                0.3519       0.3534       0.3748       0.4640       0.4545       0.3878       0.4653
+[12:06:49] 
+[12:06:49] (2) BO METRIC CHUAN — test_public, KHONG locq
+[12:06:49] -- A1_thr
+[12:06:49] cat             I_AUROC      I_AP   I_F1max   P_AUROC      P_AP   P_F1max     AUPRO  AUPRO005     SegF1
+[12:06:49] can              0.5009    0.5874    0.7317    0.9081    0.0016    0.0087    0.5199    0.2544    0.0039
+[12:06:49] fabric           0.9333    0.9487    0.9249    0.8273    0.1339    0.2270    0.8736    0.7688    0.1973
+[12:06:49] fruit_jelly      0.9158    0.9709    0.9375    0.9434    0.3592    0.3937    0.8591    0.5560    0.3051
+[12:06:49] rice             0.7336    0.8969    0.8108    0.9838    0.7930    0.7517    0.6791    0.5628    0.7408
+[12:06:49] sheet_metal      0.9032    0.9759    0.9249    0.8207    0.2397    0.3316    0.7320    0.5615    0.3068
+[12:06:49] vial             0.7921    0.8601    0.9369    0.9360    0.4315    0.4203    0.9271    0.7939    0.4070
+[12:06:49] wallplugs        0.7028    0.7354    0.7965    0.9342    0.3749    0.4208    0.7935    0.5365    0.1908
+[12:06:49] walnuts          0.9543    0.9712    0.8990    0.9539    0.7154    0.7268    0.7408    0.5228    0.6637
+[12:06:49] MEAN             0.8045    0.8683    0.8703    0.9134    0.3811    0.4101    0.7656    0.5696    0.3519
+[12:06:49] 
+[12:06:49] -- A3_fill
+[12:06:49] cat             I_AUROC      I_AP   I_F1max   P_AUROC      P_AP   P_F1max     AUPRO  AUPRO005     SegF1
+[12:06:49] can              0.5009    0.5874    0.7317    0.9081    0.0016    0.0087    0.5199    0.2544    0.0038
+[12:06:49] fabric           0.9333    0.9487    0.9249    0.8273    0.1339    0.2270    0.8736    0.7688    0.3623
+[12:06:49] fruit_jelly      0.9158    0.9709    0.9375    0.9434    0.3592    0.3937    0.8591    0.5560    0.3075
+[12:06:49] rice             0.7336    0.8969    0.8108    0.9838    0.7930    0.7517    0.6791    0.5628    0.7399
+[12:06:49] sheet_metal      0.9032    0.9759    0.9249    0.8207    0.2397    0.3316    0.7320    0.5615    0.3075
+[12:06:49] vial             0.7921    0.8601    0.9369    0.9360    0.4315    0.4203    0.9271    0.7939    0.4111
+[12:06:49] wallplugs        0.7028    0.7354    0.7965    0.9342    0.3749    0.4208    0.7935    0.5365    0.1884
+[12:06:49] walnuts          0.9543    0.9712    0.8990    0.9539    0.7154    0.7268    0.7408    0.5228    0.6775
+[12:06:49] MEAN             0.8045    0.8683    0.8703    0.9134    0.3811    0.4101    0.7656    0.5696    0.3748
+[12:06:49] 
+[12:06:49] -- A4_SAM
+[12:06:49] cat             I_AUROC      I_AP   I_F1max   P_AUROC      P_AP   P_F1max     AUPRO  AUPRO005     SegF1
+[12:06:49] can              0.5009    0.5874    0.7317    0.9081    0.0016    0.0087    0.5199    0.2544    0.0022
+[12:06:49] fabric           0.9333    0.9487    0.9249    0.8273    0.1339    0.2270    0.8736    0.7688    0.8789
+[12:06:49] fruit_jelly      0.9158    0.9709    0.9375    0.9434    0.3592    0.3937    0.8591    0.5560    0.3911
+[12:06:49] rice             0.7336    0.8969    0.8108    0.9838    0.7930    0.7517    0.6791    0.5628    0.6654
+[12:06:49] sheet_metal      0.9032    0.9759    0.9249    0.8207    0.2397    0.3316    0.7320    0.5615    0.3535
+[12:06:49] vial             0.7921    0.8601    0.9369    0.9360    0.4315    0.4203    0.9271    0.7939    0.4158
+[12:06:49] wallplugs        0.7028    0.7354    0.7965    0.9342    0.3749    0.4208    0.7935    0.5365    0.2262
+[12:06:49] walnuts          0.9543    0.9712    0.8990    0.9539    0.7154    0.7268    0.7408    0.5228    0.7788
+[12:06:49] MEAN             0.8045    0.8683    0.8703    0.9134    0.3811    0.4101    0.7656    0.5696    0.4640
+[12:06:49] 
+[12:06:49] 
+[12:06:49] (4) SegF1 THEO DIEU KIEN CHUP (nhanh A4, KHONG locq)
+[12:06:49] cat              overexposed        regular        shift_1        shift_2        shift_3        shift_4   underexposed
+[12:06:49] can                   0.0085         0.0107         0.0036         0.0009         0.0009            nan         0.0105
+[12:06:49] fabric                0.9329         0.9339         0.9309         0.7788         0.7983            nan         0.9338
+[12:06:49] fruit_jelly           0.3904         0.4011         0.3826            nan            nan            nan         0.3901
+[12:06:49] rice                  0.6451         0.6641         0.6603         0.6951         0.6897            nan         0.6409
+[12:06:49] sheet_metal           0.3539         0.3880         0.3319         0.3367         0.3598            nan         0.3511
+[12:06:49] vial                  0.4141         0.4405         0.4166         0.4324         0.3828         0.4080         0.4259
+[12:06:49] wallplugs             0.6148         0.6223         0.2189         0.1329         0.1448            nan         0.6252
+[12:06:49] walnuts               0.7758         0.7716         0.7752         0.7872         0.7867            nan         0.7764
+[12:06:49] MEAN                  0.5169         0.5290         0.4650         0.4520         0.4519         0.4080         0.5192

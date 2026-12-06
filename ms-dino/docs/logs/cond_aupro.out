@@ -1,0 +1,20 @@
+  [can] regular=0.2850 overexposed=0.2845 underexposed=0.2945 shift_1=0.2853 shift_2=0.2053 shift_3=0.1956
+  [fabric] regular=0.8143 overexposed=0.8530 underexposed=0.8257 shift_1=0.9080 shift_2=0.7251 shift_3=0.8459
+  [fruit_jelly] regular=0.5891 overexposed=0.5510 underexposed=0.5471 shift_1=0.5546
+  [rice] regular=0.7729 overexposed=0.8023 underexposed=0.6728 shift_1=0.7085 shift_2=0.7979 shift_3=0.7486
+  [sheet_metal] regular=0.6963 overexposed=0.6859 underexposed=0.6141 shift_1=0.6416 shift_2=0.6909 shift_3=0.6754
+  [vial] regular=0.8282 overexposed=0.8273 underexposed=0.7794 shift_1=0.7749 shift_2=0.8364 shift_3=0.7921
+  [wallplugs] regular=0.7655 overexposed=0.7371 underexposed=0.7736 shift_1=0.6809 shift_2=0.6170 shift_3=0.6000
+  [walnuts] regular=0.5631 overexposed=0.5534 underexposed=0.5960 shift_1=0.5131 shift_2=0.5800 shift_3=0.5355
+
+AUPRO0.05 @256 THEO DIEU KIEN CHUP
+cat                 regular  overexposed underexposed      shift_1      shift_2      shift_3
+can                  0.2850       0.2845       0.2945       0.2853       0.2053       0.1956
+fabric               0.8143       0.8530       0.8257       0.9080       0.7251       0.8459
+fruit_jelly          0.5891       0.5510       0.5471       0.5546          ---          ---
+rice                 0.7729       0.8023       0.6728       0.7085       0.7979       0.7486
+sheet_metal          0.6963       0.6859       0.6141       0.6416       0.6909       0.6754
+vial                 0.8282       0.8273       0.7794       0.7749       0.8364       0.7921
+wallplugs            0.7655       0.7371       0.7736       0.6809       0.6170       0.6000
+walnuts              0.5631       0.5534       0.5960       0.5131       0.5800       0.5355
+MEAN                 0.6643       0.6618       0.6379       0.6334       0.6361       0.6276

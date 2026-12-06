@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Run outputs — regenerate with scripts/run_all.sh, never commit.
+runs/
+submission/
+paper_eval/
+transfer*/
+abl2/
+backbone/
+figures/
+defect_area/
+
+# Caches and weights
+banks/
+*.pt
+*.npz
+*.tiff
+.cache/

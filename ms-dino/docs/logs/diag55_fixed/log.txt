@@ -1,0 +1,33 @@
+DIAG55 -- hoan doi backbone. MOI backbone: 25 cua so (3:48) -> 768^2 -> luoi 48x48.
+  CNN: layer2 avgpool 48 || layer3 avgpool 48 (kieu PatchCore). ViT: trung binh 8 tang.
+  DOC: (1) bao cao ca hai metric VA thoi gian. (2) CNN >= 90% AUPRO cua v3_large va >= 10x nhanh -> vong lap chuyen sang CNN. (3) CNN tut >20% -> chenh lech la do BACKBONE.
+  [v3_base] bat dau
+    [v3_base][can] SegF1=0.0000 AUPRO=0.0794  6.55s/anh
+    [v3_base][sheet_metal] SegF1=0.1727 AUPRO=0.4508  6.13s/anh
+    [v3_base][vial] SegF1=0.7377 AUPRO=0.8564  6.01s/anh
+    [v3_base][fabric] SegF1=0.1128 AUPRO=0.7494  6.90s/anh
+  [v3_large] bat dau
+    [v3_large][can] SegF1=0.0029 AUPRO=0.2815  13.33s/anh
+    [v3_large][sheet_metal] SegF1=0.3358 AUPRO=0.6226  17.20s/anh
+    [v3_large][vial] SegF1=0.7592 AUPRO=0.8680  17.49s/anh
+    [v3_large][fabric] SegF1=0.1393 AUPRO=0.6261  13.45s/anh
+
+==================================================================================
+===== SegF1 =====
+  backbone            can sheet_metal        vial      fabric      mean
+  v3_base          0.0000      0.1727      0.7377      0.1128    0.2558
+  v3_large         0.0029      0.3358      0.7592      0.1393    0.3093
+
+==================================================================================
+===== AUPRO0.05 =====
+  backbone            can sheet_metal        vial      fabric      mean
+  v3_base          0.0794      0.4508      0.8564      0.7494    0.5340
+  v3_large         0.2815      0.6226      0.8680      0.6261    0.5995
+
+==================================================================================
+===== giay/anh =====
+  backbone            can sheet_metal        vial      fabric      mean
+  v3_base          6.5457      6.1252      6.0134      6.9004    6.3962
+  v3_large        13.3339     17.1986     17.4884     13.4458   15.3667
+
+  v3_base     AUPRO =  89.1% cua v3_large | nhanh gap   2.4x -> trung gian.

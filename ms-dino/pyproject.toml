@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "msdinosam"
+version = "1.0.0"
+description = "MS-DINO-SAM: multi-scale DINO features with SAM refinement for unsupervised anomaly detection"
+readme = "README.md"
+requires-python = ">=3.10"
+
+dependencies = [
+    "torch>=2.5.1",
+    "torchvision>=0.20.1",
+    "transformers>=4.44",
+    "huggingface_hub",
+    "numpy",
+    "scipy",
+    "scikit-learn",
+    "scikit-image",
+    "pandas",
+    "Pillow",
+    "tifffile",
+    "tqdm",
+]
+
+[project.optional-dependencies]
+# Only the figure script needs plotting.
+figures = ["matplotlib"]
+dev = ["pytest"]
+
+[tool.setuptools]
+packages = ["msdinosam"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The tests cover geometry, metric definitions and the frozen constants —
+# everything that runs without a GPU, weights or the dataset. They do NOT
+# reproduce any table; see docs/REPRO.md for what that requires.
+addopts = "-q"
