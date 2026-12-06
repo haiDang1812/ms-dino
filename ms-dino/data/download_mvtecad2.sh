@@ -9,14 +9,14 @@ cd "$DEST" || { echo "Không vào được $DEST"; exit 1; }
 echo "Tải vào: $(pwd)"
 
 URLS=(
-  "https://www.mydrive.ch/shares/121501/26456e2f3ef813930866f8f9b072593a/download/466651130-1743159807/can.tar.gz"
-  "https://www.mydrive.ch/shares/150999/2c2026421bcf68e37e9268885d355081/download/466651519-1743162446/fabric.tar.gz"
-  "https://www.mydrive.ch/shares/121503/951a46ce30a3af3787ce9671cfa8613a/download/466651800-1743164023/fruit_jelly.tar.gz"
-  "https://www.mydrive.ch/shares/121504/0014676292c3c44931712a54fb3bdbe8/download/466653907-1743164943/rice.tar.gz"
-  "https://www.mydrive.ch/shares/121505/2d8fcdc8e988456bdd18696746eda0a0/download/466654829-1743166795/sheet_metal.tar.gz"
-  "https://www.mydrive.ch/shares/121506/739dc6459c939fe464c0d26acc6c2d55/download/466654885-1743167505/vial.tar.gz"
-  "https://www.mydrive.ch/shares/121507/66fe6e114b498e03be8d48c711794be7/download/466655287-1743168151/wallplugs.tar.gz"
-  "https://www.mydrive.ch/shares/121508/9fcf67e49f0dc61a9608f57ba0482356/download/466656233-1743168988/walnuts.tar.gz"
+  "https://mvtec-datasets.com/datasets/mvtec_ad2/can.tar.gz"
+  "https://mvtec-datasets.com/datasets/mvtec_ad2/fabric.tar.gz"
+  "https://mvtec-datasets.com/datasets/mvtec_ad2/fruit_jelly.tar.gz"
+  "https://mvtec-datasets.com/datasets/mvtec_ad2/rice.tar.gz"
+  "https://mvtec-datasets.com/datasets/mvtec_ad2/sheet_metal.tar.gz"
+  "https://mvtec-datasets.com/datasets/mvtec_ad2/vial.tar.gz"
+  "https://mvtec-datasets.com/datasets/mvtec_ad2/wallplugs.tar.gz"
+  "https://mvtec-datasets.com/datasets/mvtec_ad2/walnuts.tar.gz"
 )
 
 LOGDIR="./_dl_logs"
