@@ -8,8 +8,11 @@ scales, one coreset memory bank per scale, max-z fusion, guided filtering, and
 prompt-based mask refinement — one configuration for all eight categories, no
 per-category exception.
 
-**73.94 AUPRO₀.₀₅ / 49.90 SegF1** on the server-scored `test_private` split,
-against 62.8 / 25.7 for the strongest baseline published with the dataset.
+**73.94 AUPRO₀.₀₅ / 49.90 SegF1** on the server-scored `test_private` split.
+The best baseline published with the dataset reaches 62.8 AUPRO₀.₀₅
+(INP-Former) and 25.7 SegF1 (MSFlow) — no single one holds both, and the paper
+makes the point that the two metrics rank the baselines differently:
+PatchCore is second on AUPRO and last on SegF1.
 
 👉 **Which script produced which table: [`docs/REPRO.md`](docs/REPRO.md).**
 
@@ -68,6 +71,7 @@ experiments/    one entry point per paper table
 diagnostics/    analysis that backs a claim but is not a table
 tools/          figure rendering and submission logistics
 scripts/        shell runners — fit.sh / infer.sh / run.sh, plus the tables
+data/           dataset download script (not part of the method)
 configs/        the frozen configuration, as a readable record
 tests/          geometry, metric definitions, frozen constants
 docs/           REPRO.md, RESULTS.md, and the original run logs

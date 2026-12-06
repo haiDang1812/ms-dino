@@ -78,6 +78,22 @@ usable.
 generated dataset — no GPU, no weights, no dataset. Run it before a session on
 a machine where encoder time is expensive.
 
+### Dataset location
+
+`data/download_mvtecad2.sh` defaults to `/workspace/data`, but every archived
+run used `--data /workspace/mvtec_ad2`. Pass the destination explicitly so the
+two agree:
+
+```bash
+bash data/download_mvtecad2.sh /workspace/mvtec_ad2
+```
+
+`--data` must name the directory that holds the eight category folders. The
+script also writes per-category logs to `$DEST/_dl_logs/`, and because its
+download block redirects both streams there, a failure prints nothing useful to
+the terminal — read those logs. It needs `bash`, not `sh`: it uses arrays, which
+dash does not have.
+
 ---
 
 ## Commands
@@ -160,9 +176,16 @@ of truth, and `tests/test_config.py` asserts each value against the paper.
 ### 1. The original repository has three versions of AUPRO
 
 The old `compute_pro_with_limit` divided by `max(fpr)` **observed** below the
-limit instead of by `fpr_limit`, inflating by +0.024 to +0.058 (one category by
-19.7 points). Every AUPRO printed before 2026-09-05 carries that error,
-including the numbers inside `logs/transfer_visa/log.txt`.
+limit instead of by `fpr_limit`. Two measurements of the size, from different
+sources — do not mix them:
+
+| Source | Figure |
+|---|---|
+| Paper §IV-A | 5.6 points at the 0.05 limit, 5.8 at 0.30, reaching 19.7 for one category |
+| `RESULTS.md` (per-run notes) | range +0.024 to +0.058 across runs |
+
+Every AUPRO printed before 2026-09-05 carries the error, including the numbers
+inside `logs/transfer_visa/log.txt`.
 
 The fix script wrote to a separate `.out` and never overwrote `log.txt`, so it
 is easy to quote a stale number by accident. **Check the date before trusting a
