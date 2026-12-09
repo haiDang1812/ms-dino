@@ -210,3 +210,14 @@ state:
 - Morphological closing is slightly negative on average (46.53 without against
   46.40 with) and is retained only because the difference sits below the seed
   noise floor. The paper does say this, in the limitations.
+
+HF_TOKEN with approved gate for dinov3 in env is required
+
+# Build bank
+python -m msdinosam fit   --data $DATA --banks ./banks
+
+# Inference
+python -m msdinosam infer --data $DATA --banks ./banks --out ./out
+
+# Build bank + inference
+python -m msdinosam run   --data $DATA --banks ./banks --out ./out
