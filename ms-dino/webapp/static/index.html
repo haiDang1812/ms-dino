@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MS-DINO-SAM · Visual Inspection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="3" y="3" width="26" height="26" rx="7" fill="none" stroke="currentColor" stroke-width="1.8" opacity=".35"/>
+      <path d="M8 12V8h4M24 12V8h-4M8 20v4h4M24 20v4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="16" cy="16" r="3.4" fill="var(--accent)"/>
+    </svg>
+    <div>
+      <div class="brand-name">MS-DINO-SAM</div>
+      <div class="brand-sub">Visual Inspection Station</div>
+    </div>
+  </div>
+  <div class="status">
+    <span class="pill" id="pill-engine"><i class="dot"></i><span>Connecting…</span></span>
+    <span class="pill mono" id="pill-gpu" hidden></span>
+    <span class="pill mono" id="pill-mem" hidden></span>
+    <span class="clock mono" id="clock"></span>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- ================= left: line + input ================= -->
+  <aside class="panel left">
+    <section>
+      <h3>Product line</h3>
+      <div id="categories" class="cats"><div class="empty">Looking for banks…</div></div>
+    </section>
+
+    <section>
+      <h3>Input</h3>
+      <label class="drop" id="drop" tabindex="0">
+        <input type="file" id="file" accept="image/*" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><b>Drop an image</b> or click to browse</div>
+        <small>PNG · JPG · BMP · TIFF — or paste with Ctrl+V</small>
+      </label>
+      <label class="toggle">
+        <input type="checkbox" id="refine" checked>
+        <span class="track"><span class="knob"></span></span>
+        <span class="t-text">SAM mask refinement<small>sharper defect boundaries, ~+0.3 s</small></span>
+      </label>
+    </section>
+
+    <section class="grow">
+      <h3>Samples <span class="hint" id="sample-hint"></span></h3>
+      <div class="filter seg small" id="sample-filter">
+        <button data-f="all" class="on">All</button>
+        <button data-f="bad">Defective</button>
+        <button data-f="good">Good</button>
+      </div>
+      <div id="samples" class="samples"></div>
+    </section>
+  </aside>
+
+  <!-- ================= center: viewer ================= -->
+  <section class="stage-wrap">
+    <div class="toolbar">
+      <div class="seg" id="layers">
+        <button data-layer="heatmap" class="on" title="H">Heatmap</button>
+        <button data-layer="mask" class="on" title="M">Defect mask</button>
+        <button data-layer="boxes" class="on" title="B">Regions</button>
+        <button data-layer="gt" id="btn-gt" disabled title="G">Ground truth</button>
+      </div>
+      <label class="ctl">
+        <span>Opacity</span>
+        <input type="range" id="opacity" min="0" max="100" value="85">
+      </label>
+      <button class="ghost" id="btn-compare" title="Split view (C)">
+        <svg viewBox="0 0 24 24"><path d="M12 3v18M5 6h4v12H5zM15 6h4v12h-4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        Compare
+      </button>
+      <div class="spacer"></div>
+      <span class="filename mono" id="filename"></span>
+      <button class="ghost icon" id="btn-download" title="Download report image" disabled>
+        <svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <div class="stage" id="stage">
+      <div class="placeholder" id="placeholder">
+        <div class="ph-grid"></div>
+        <div class="ph-text">
+          <div class="ph-icon">
+            <svg viewBox="0 0 48 48"><path d="M10 18V10h8M38 18V10h-8M10 30v8h8M38 30v8h-8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="24" r="5" fill="none" stroke="var(--accent)" stroke-width="2.2"/></svg>
+          </div>
+          <h2>Ready to inspect</h2>
+          <p>Pick a product line, then drop an image or choose a sample.<br>
+             Every 16×16 patch is compared against a memory of defect-free parts —
+             no defect examples were used to train it.</p>
+          <div class="kbd-row"><kbd>←</kbd><kbd>→</kbd> step samples <span>·</span> <kbd>C</kbd> compare <span>·</span> <kbd>H</kbd> heatmap <span>·</span> <kbd>M</kbd> mask <span>·</span> <kbd>G</kbd> ground truth</div>
+        </div>
+      </div>
+
+      <div class="canvas" id="canvas" hidden>
+        <img id="img-orig" alt="inspected part" draggable="false">
+        <div class="overlay" id="ov">
+          <img id="img-heat" alt="" draggable="false">
+          <img id="img-mask" alt="" draggable="false">
+          <img id="img-gt" alt="" draggable="false" hidden>
+          <svg id="boxes" preserveAspectRatio="none"></svg>
+        </div>
+        <div class="split" id="split" hidden><span class="handle"></span><em class="l">original</em><em class="r">analysis</em></div>
+      </div>
+
+      <div class="scan" id="scan" hidden>
+        <div class="beam"></div>
+        <div class="scan-card">
+          <div class="spinner"></div>
+          <div>
+            <div class="scan-title" id="scan-title">Inspecting…</div>
+            <div class="scan-sub mono" id="scan-sub">encoding 34 windows · 2 scales</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="legend" id="legend" hidden>
+        <span>normal</span><i class="ramp"></i><span>anomalous</span>
+        <span class="lg-sep"></span>
+        <i class="sw mask"></i><span>defect</span>
+        <span id="lg-gt" hidden><i class="sw gt"></i><span>ground truth</span></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= right: result ================= -->
+  <aside class="panel right">
+    <div class="verdict idle" id="verdict">
+      <div class="v-top"><span class="v-label">Verdict</span><span class="v-cat mono" id="v-cat"></span></div>
+      <div class="v-main">
+        <svg class="v-icon" id="v-icon" viewBox="0 0 24 24"></svg>
+        <span id="v-main">—</span>
+      </div>
+      <div class="v-sub" id="v-sub">No part inspected yet</div>
+    </div>
+
+    <section>
+      <h3>Anomaly score <span class="hint">peak vs. threshold τ</span></h3>
+      <div class="gauge">
+        <div class="g-track">
+          <div class="g-zone"></div>
+          <div class="g-fill" id="g-fill"></div>
+          <div class="g-tau" id="g-tau"><span>τ</span></div>
+        </div>
+        <div class="g-nums mono">
+          <span class="g-score" id="g-score">—</span>
+          <span class="muted">τ = <b id="g-thr">—</b></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="metrics">
+      <div class="m"><div class="m-k">Defect area</div><div class="m-v mono" id="m-area">—</div></div>
+      <div class="m"><div class="m-k">Regions</div><div class="m-v mono" id="m-regions">—</div></div>
+      <div class="m"><div class="m-k">Inference</div><div class="m-v mono" id="m-time">—</div></div>
+      <div class="m"><div class="m-k">Resolution</div><div class="m-v mono" id="m-res">—</div></div>
+    </section>
+
+    <section class="grow">
+      <h3>Defect regions</h3>
+      <div id="regions" class="regions"><div class="empty">—</div></div>
+    </section>
+
+    <section>
+      <details class="prov-wrap">
+        <summary><h3>Model provenance</h3></summary>
+        <dl class="prov mono" id="prov"></dl>
+      </details>
+    </section>
+  </aside>
+</main>
+
+<footer class="history">
+  <div class="stats">
+    <div><span class="mono" id="s-total">0</span><small>inspected</small></div>
+    <div class="ok"><span class="mono" id="s-ok">0</span><small>pass</small></div>
+    <div class="ng"><span class="mono" id="s-ng">0</span><small>defect</small></div>
+    <div><span class="mono" id="s-yield">—</span><small>yield</small></div>
+  </div>
+  <div class="hist-list" id="hist"><div class="empty">Session history appears here</div></div>
+</footer>
+
+<div class="toast" id="toast" hidden></div>
+<script src="static/app.js"></script>
+</body>
+</html>
