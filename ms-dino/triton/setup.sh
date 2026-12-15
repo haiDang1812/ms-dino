@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
-# One-shot setup + launch of MS-DINO-SAM on a Triton Inference Server instance
+# Setup + launch of MS-DINO-SAM on a Triton Inference Server instance
 # (image nvcr.io/nvidia/tritonserver:<ver>-py3 or -pyt-python-py3).
 #
-# Run from anywhere inside the cloned repo:
-#     bash triton/setup.sh            # install, download, then start tritonserver
-#     bash triton/setup.sh --no-serve # install and download only
+#     bash triton/setup.sh             # set up what is missing, then (re)start the server
+#     bash triton/setup.sh --no-serve  # set up only
 #
-# Hugging Face token (DINOv3 is gated), first one found wins:
-#   1. $HF_TOKEN in the environment
-#   2. the file triton/.hf_token   (git-ignored, never commit it)
-#   3. typed at the prompt
+# Safe to run again and again: every step checks first and is skipped when it
+# is already done (packages, token, banks, weights, test images), and any
+# tritonserver still running is stopped before the new one starts.
+#
+# HF token (only needed the first time, to download the gated DINOv3 weights):
+# $HF_TOKEN, else triton/.hf_token (git-ignored), else asked once. It is then
+# kept in $HF_HOME/token and never asked again.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -19,110 +21,145 @@ BANK_REPO="lhd181204/memory_bank"
 DINO="facebook/dinov3-vitl16-pretrain-lvd1689m"
 SAM="facebook/sam-vit-base"
 MODEL_REPO="$REPO/triton/model_repository"
-SERVE=1
-[[ "${1:-}" == "--no-serve" ]] && SERVE=0
-
-step() { echo; echo "==> $*"; }
-
-# ------------------------------------------------------------------ token
-step "Hugging Face token"
-if [[ -z "${HF_TOKEN:-}" && -f "$REPO/triton/.hf_token" ]]; then
-    HF_TOKEN="$(tr -d '[:space:]' < "$REPO/triton/.hf_token")"
-fi
-if [[ -z "${HF_TOKEN:-}" ]]; then
-    read -rsp "Paste your HF token (input hidden): " HF_TOKEN; echo
-fi
-[[ -n "$HF_TOKEN" ]] || { echo "No HF token, cannot download DINOv3."; exit 1; }
-# Accept the usual paste mistakes: HF_TOKEN=..., export HF_TOKEN=..., quotes, CR.
-HF_TOKEN="$(printf '%s' "$HF_TOKEN" | tr -d '\r\n\t "'"'" | sed -E 's/^(export)?HF_TOKEN=//')"
-if [[ ! "$HF_TOKEN" =~ ^hf_[A-Za-z0-9]{20,}$ ]]; then
-    echo "The HF token does not look like hf_XXXX (got ${#HF_TOKEN} chars starting '${HF_TOKEN:0:3}')."
-    echo "Put only the token itself in triton/.hf_token, nothing else."
-    exit 1
-fi
-export HF_TOKEN
-mkdir -p "$HF_HOME"
-printf '%s' "$HF_TOKEN" > "$HF_HOME/token"      # huggingface_hub reads this file
-chmod 600 "$HF_HOME/token"
-echo "token stored in $HF_HOME/token"
-
-# ------------------------------------------------------------ python deps
-step "Python packages"
+SAMPLE_CATEGORY="${SAMPLE_CATEGORY:-vial}"      # smallest MVTec AD 2 category, ~0.8 GB
+DATA_DIR="${DATA_DIR:-$WORKSPACE/data}"
+HTTP_PORT="${HTTP_PORT:-8000}"; GRPC_PORT="${GRPC_PORT:-8001}"; METRICS_PORT="${METRICS_PORT:-8002}"
 PY=python3
-PIP=("$PY" -m pip install --no-cache-dir)
-# Ubuntu 24.04 based images mark the system Python as externally managed.
-if "$PY" -m pip install --help 2>/dev/null | grep -q -- --break-system-packages; then
-    PIP+=(--break-system-packages)
-fi
-if ! "$PY" -c "import torch, sys; sys.exit(0 if torch.cuda.is_available() else 1)" 2>/dev/null; then
-    "${PIP[@]}" torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cu121
-fi
-"${PIP[@]}" "transformers==4.57.1" "accelerate" "safetensors" "huggingface_hub>=0.34" \
-    numpy scipy scikit-image scikit-learn tifffile pillow opencv-python-headless \
-    "tritonclient[http]"
-"$PY" - <<'EOF'
-import torch, transformers
-print("torch", torch.__version__, "| cuda", torch.cuda.is_available(),
-      "|", torch.cuda.get_device_name(0) if torch.cuda.is_available() else "-")
-print("transformers", transformers.__version__)
-EOF
+SERVE=1
+case "${1:-}" in
+    --no-serve) SERVE=0 ;;
+    ""|--serve-only) ;;          # --serve-only kept for old habits; checks are cheap
+    *) echo "usage: bash triton/setup.sh [--no-serve]"; exit 2 ;;
+esac
 
-step "Checking the HF token"
-"$PY" - <<'EOF'
-import sys
-from huggingface_hub import whoami
-try:
-    print("logged in to Hugging Face as", whoami()["name"])
-except Exception as exc:
-    sys.exit(f"HF token rejected ({type(exc).__name__}). Create a new read token at "
-             "https://huggingface.co/settings/tokens and accept the DINOv3 licence.")
-EOF
+step() { printf '\n==> %s\n' "$*"; }
+ok()   { printf '    %s\n' "$*"; }
 
-# ---------------------------------------------------------- memory banks
+# ------------------------------------------------------------ python packages
+step "Python packages"
+deps_ok() {
+    "$PY" - <<'EOF' 2>/dev/null
+import sys, numpy, torch, transformers, huggingface_hub, scipy, skimage, sklearn, tifffile, PIL
+import tritonclient.http
+sys.exit(0 if numpy.__version__.startswith("1.") and torch.cuda.is_available()
+         and transformers.__version__ == "4.57.1" else 1)
+EOF
+}
+if deps_ok; then
+    ok "already installed"
+else
+    PIP=("$PY" -m pip install --no-cache-dir -q)
+    "$PY" -m pip install --help 2>/dev/null | grep -q -- --break-system-packages \
+        && PIP+=(--break-system-packages)
+    "$PY" -c "import torch,sys; sys.exit(0 if torch.cuda.is_available() else 1)" 2>/dev/null \
+        || "${PIP[@]}" torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cu121
+    # numpy must stay 1.x: the Triton Python backend is built against numpy 1 and
+    # mis-decodes string (BYTES) inputs under numpy 2, killing the model process.
+    "${PIP[@]}" "transformers==4.57.1" accelerate safetensors "huggingface_hub>=0.34" \
+        "numpy<2" "scipy<1.15" "scikit-image<0.25" "scikit-learn<1.6" tifffile pillow \
+        "tritonclient[http]"
+    deps_ok || { echo "package install failed"; exit 1; }
+    ok "installed"
+fi
+"$PY" -c "import numpy,torch; print('    numpy', numpy.__version__, '| torch', torch.__version__, '|', torch.cuda.get_device_name(0))"
+
+# --------------------------------------------------------------- memory banks
 step "Memory banks -> $REPO/banks"
-"$PY" - "$BANK_REPO" "$REPO/banks" <<'EOF'
+n_banks() { ls "$REPO"/banks/*.pt 2>/dev/null | wc -l; }
+if [[ "$(n_banks)" -ge 8 ]]; then
+    ok "already there"
+else
+    "$PY" - "$BANK_REPO" "$REPO/banks" <<'EOF'
 import sys
 from huggingface_hub import snapshot_download
-repo, out = sys.argv[1], sys.argv[2]
-# Public dataset: download anonymously, so a token problem cannot block it.
-snapshot_download(repo_id=repo, repo_type="dataset", local_dir=out, token=False)
+# Public dataset: anonymous download, so a token problem cannot block it.
+snapshot_download(repo_id=sys.argv[1], repo_type="dataset", local_dir=sys.argv[2], token=False)
 EOF
-# The banks must sit directly in banks/<category>.pt.
-if ! ls "$REPO"/banks/*.pt >/dev/null 2>&1; then
-    found="$(find "$REPO/banks" -name '*.pt' | head -1)"
-    [[ -n "$found" ]] && mv "$(dirname "$found")"/* "$REPO/banks/"
+    if [[ "$(n_banks)" -eq 0 ]]; then              # files landed in a sub-folder
+        found="$(find "$REPO/banks" -name '*.pt' | head -1)"
+        [[ -n "$found" ]] && mv "$(dirname "$found")"/* "$REPO/banks/"
+    fi
 fi
-n=$(ls "$REPO"/banks/*.pt 2>/dev/null | wc -l)
-echo "$n memory banks: $(cd "$REPO/banks" && ls *.pt | tr '\n' ' ')"
-[[ "$n" -eq 8 ]] || echo "WARNING: expected 8 banks"
+ok "$(n_banks) banks: $(cd "$REPO/banks" && ls *.pt | tr '\n' ' ')"
 
-# --------------------------------------------------- DINOv3 + SAM weights
-step "Model weights (DINOv3, SAM) -> $HF_HOME"
-"$PY" - "$DINO" "$SAM" <<'EOF'
+# ------------------------------------------------- model weights (+ HF token)
+step "Model weights (DINOv3, SAM) in $HF_HOME"
+cached() {
+    "$PY" - "$@" <<'EOF' 2>/dev/null
 import sys
 from huggingface_hub import snapshot_download
 for repo in sys.argv[1:]:
-    print("  ", repo, "->", snapshot_download(repo_id=repo))
+    snapshot_download(repo_id=repo, local_files_only=True)
 EOF
-
-# ------------------------------------------------------------ dry run
-step "Loading the model once outside Triton (catches errors early)"
-( cd "$REPO" && "$PY" - <<'EOF'
-from msdinosam.pipeline import Pipeline, CategoryModel
-p = Pipeline(device="cuda:0", load_sam_model=True)
-m = CategoryModel.load("banks/fabric.pt", "cuda:0")
-print("pipeline OK, fabric tau =", round(m.threshold, 3))
+}
+if cached "$DINO" "$SAM"; then
+    ok "already cached"
+else
+    # The token is only needed here, and only once.
+    if [[ -z "${HF_TOKEN:-}" && -s "$HF_HOME/token" ]]; then HF_TOKEN="$(cat "$HF_HOME/token")"; fi
+    if [[ -z "${HF_TOKEN:-}" && -f "$REPO/triton/.hf_token" ]]; then HF_TOKEN="$(cat "$REPO/triton/.hf_token")"; fi
+    if [[ -z "${HF_TOKEN:-}" ]]; then read -rsp "    HF token (input hidden): " HF_TOKEN; echo; fi
+    # Accept the usual paste mistakes: HF_TOKEN=..., export ..., quotes, CR.
+    HF_TOKEN="$(printf '%s' "$HF_TOKEN" | tr -d '\r\n\t "'"'" | sed -E 's/^(export)?HF_TOKEN=//')"
+    [[ "$HF_TOKEN" =~ ^hf_[A-Za-z0-9]{20,}$ ]] || { echo "    HF token must look like hf_XXXX"; exit 1; }
+    mkdir -p "$HF_HOME"; printf '%s' "$HF_TOKEN" > "$HF_HOME/token"; chmod 600 "$HF_HOME/token"
+    export HF_TOKEN
+    "$PY" - "$DINO" "$SAM" <<'EOF'
+import sys
+from huggingface_hub import snapshot_download, whoami
+try:
+    print("    HF user:", whoami()["name"])
+except Exception as exc:
+    sys.exit(f"    HF token rejected ({type(exc).__name__}); make a new read token and "
+             "accept the DINOv3 licence on its model page")
+for repo in sys.argv[1:]:
+    snapshot_download(repo_id=repo)
+    print("    downloaded", repo)
 EOF
-)
-
-# --------------------------------------------------------------- serve
-if [[ "$SERVE" -eq 0 ]]; then
-    echo; echo "Done. Start the server with:"
-    echo "  HF_HOME=$HF_HOME tritonserver --model-repository=$MODEL_REPO"
-    exit 0
 fi
-step "Starting tritonserver (HTTP 8000, gRPC 8001, metrics 8002)"
-echo "Test from another shell:"
-echo "  python3 $REPO/triton/client.py --image <image.png> --category fabric"
-export HF_HUB_OFFLINE=1          # everything is cached now
-exec tritonserver --model-repository="$MODEL_REPO"
+
+# ---------------------------------------------------------------- test images
+step "Test images: MVTec AD 2 $SAMPLE_CATEGORY -> $DATA_DIR/$SAMPLE_CATEGORY"
+if [[ -d "$DATA_DIR/$SAMPLE_CATEGORY/test_public" ]]; then
+    ok "already there"
+else
+    mkdir -p "$DATA_DIR"
+    curl -fL --retry 5 -C - -o "$DATA_DIR/$SAMPLE_CATEGORY.tar.gz" \
+        "https://mvtec-datasets.com/datasets/mvtec_ad2/$SAMPLE_CATEGORY.tar.gz"
+    tar -xzf "$DATA_DIR/$SAMPLE_CATEGORY.tar.gz" -C "$DATA_DIR"
+    rm -f "$DATA_DIR/$SAMPLE_CATEGORY.tar.gz"
+    ok "$(find "$DATA_DIR/$SAMPLE_CATEGORY" -name '*.png' | wc -l) images"
+fi
+
+[[ "$SERVE" -eq 1 ]] || { step "Setup done (server not started)"; exit 0; }
+
+# ---------------------------------------------------------------------- serve
+step "Stopping old tritonserver (if any)"
+if pgrep -x tritonserver >/dev/null; then
+    ps -o pid=,lstart=,args= -p "$(pgrep -x tritonserver | paste -sd,)" | sed 's/^/    /'
+    pkill -x tritonserver || true
+    for _ in $(seq 30); do pgrep -x tritonserver >/dev/null || break; sleep 1; done
+    pkill -9 -x tritonserver 2>/dev/null || true
+    ok "stopped"
+else
+    ok "none running"
+fi
+pkill -9 -f triton_python_backend_stub 2>/dev/null || true   # orphaned model processes
+
+port_busy() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+for p in "$HTTP_PORT" "$GRPC_PORT" "$METRICS_PORT"; do
+    for _ in $(seq 15); do port_busy "$p" || break; sleep 1; done
+    if port_busy "$p"; then
+        echo "    port $p is still held by another program; use other ports, e.g."
+        echo "    HTTP_PORT=8010 GRPC_PORT=8011 METRICS_PORT=8012 bash triton/setup.sh"
+        exit 1
+    fi
+done
+
+step "Starting tritonserver (HTTP $HTTP_PORT, gRPC $GRPC_PORT, metrics $METRICS_PORT)"
+sample="$(ls "$DATA_DIR/$SAMPLE_CATEGORY"/test_public/bad/*.png 2>/dev/null | head -1 || true)"
+ok "when READY, test from another shell:"
+ok "python3 $REPO/triton/client.py --url localhost:$HTTP_PORT --category $SAMPLE_CATEGORY --image ${sample:-<image.png>}"
+export HF_HUB_OFFLINE=1
+exec tritonserver --model-repository="$MODEL_REPO" \
+    --http-port "$HTTP_PORT" --grpc-port "$GRPC_PORT" --metrics-port "$METRICS_PORT"
