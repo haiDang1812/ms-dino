@@ -33,6 +33,13 @@ if [[ -z "${HF_TOKEN:-}" ]]; then
     read -rsp "Paste your HF token (input hidden): " HF_TOKEN; echo
 fi
 [[ -n "$HF_TOKEN" ]] || { echo "No HF token, cannot download DINOv3."; exit 1; }
+# Accept the usual paste mistakes: HF_TOKEN=..., export HF_TOKEN=..., quotes, CR.
+HF_TOKEN="$(printf '%s' "$HF_TOKEN" | tr -d '\r\n\t "'"'" | sed -E 's/^(export)?HF_TOKEN=//')"
+if [[ ! "$HF_TOKEN" =~ ^hf_[A-Za-z0-9]{20,}$ ]]; then
+    echo "The HF token does not look like hf_XXXX (got ${#HF_TOKEN} chars starting '${HF_TOKEN:0:3}')."
+    echo "Put only the token itself in triton/.hf_token, nothing else."
+    exit 1
+fi
 export HF_TOKEN
 mkdir -p "$HF_HOME"
 printf '%s' "$HF_TOKEN" > "$HF_HOME/token"      # huggingface_hub reads this file
@@ -60,13 +67,25 @@ print("torch", torch.__version__, "| cuda", torch.cuda.is_available(),
 print("transformers", transformers.__version__)
 EOF
 
+step "Checking the HF token"
+"$PY" - <<'EOF'
+import sys
+from huggingface_hub import whoami
+try:
+    print("logged in to Hugging Face as", whoami()["name"])
+except Exception as exc:
+    sys.exit(f"HF token rejected ({type(exc).__name__}). Create a new read token at "
+             "https://huggingface.co/settings/tokens and accept the DINOv3 licence.")
+EOF
+
 # ---------------------------------------------------------- memory banks
 step "Memory banks -> $REPO/banks"
 "$PY" - "$BANK_REPO" "$REPO/banks" <<'EOF'
 import sys
 from huggingface_hub import snapshot_download
 repo, out = sys.argv[1], sys.argv[2]
-snapshot_download(repo_id=repo, repo_type="dataset", local_dir=out)
+# Public dataset: download anonymously, so a token problem cannot block it.
+snapshot_download(repo_id=repo, repo_type="dataset", local_dir=out, token=False)
 EOF
 # The banks must sit directly in banks/<category>.pt.
 if ! ls "$REPO"/banks/*.pt >/dev/null 2>&1; then
