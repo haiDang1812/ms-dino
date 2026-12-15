@@ -19,3 +19,8 @@ banks/
 *.npz
 *.tiff
 .cache/
+
+# Triton deployment: local-only files
+triton/_reference/
+triton/.hf_token
+triton_out/
