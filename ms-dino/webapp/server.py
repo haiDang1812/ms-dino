@@ -12,6 +12,9 @@ Configuration (environment variables):
     MSDS_DEVICE   torch device                                   (default cuda:0)
     MSDS_CACHE    fitted categories kept on the GPU at once      (default 2)
     MSDS_MOCK=1   no torch / weights: synthetic maps, for UI work
+    MSDS_TRITON   host:port of a Triton gRPC endpoint; when set, inference is
+                  sent to the Triton ensemble and no model is loaded here
+    MSDS_TRITON_MODEL  model name on Triton                     (default ms_dino_sam_ensemble)
 
 Run:  uvicorn webapp.server:app --host 127.0.0.1 --port 20100
 """
@@ -39,6 +42,8 @@ SAM = os.environ.get('MSDS_SAM')
 DEVICE = os.environ.get('MSDS_DEVICE', 'cuda:0')
 CACHE = max(1, int(os.environ.get('MSDS_CACHE', '2')))
 MOCK = os.environ.get('MSDS_MOCK') == '1'
+TRITON = os.environ.get('MSDS_TRITON')
+TRITON_MODEL = os.environ.get('MSDS_TRITON_MODEL', 'ms_dino_sam_ensemble')
 
 IMG_EXT = {'.png', '.jpg', '.jpeg', '.bmp', '.tif', '.tiff', '.webp'}
 VIEW_MAX = 1600          # long side of images sent back to the browser
@@ -66,7 +71,15 @@ class Engine:
     def _load(self):
         t0 = time.time()
         try:
-            if MOCK:
+            if TRITON:
+                import tritonclient.grpc as grpcclient
+                self.client = grpcclient.InferenceServerClient(TRITON, channel_args=[
+                    ('grpc.max_send_message_length', -1), ('grpc.max_receive_message_length', -1)])
+                if not self.client.is_model_ready(TRITON_MODEL):
+                    raise RuntimeError(f'{TRITON_MODEL} is not ready on {TRITON}')
+                self.info = {'device': 'triton', 'gpu': f'Triton server {TRITON}',
+                             'backbone': TRITON_MODEL, 'sam': 'on the server'}
+            elif MOCK:
                 time.sleep(1.0)
                 self.info = {'device': 'mock', 'gpu': 'synthetic maps (MSDS_MOCK=1)',
                              'backbone': 'mock', 'sam': 'mock'}
@@ -120,7 +133,12 @@ class Engine:
         path = BANKS / f'{category}.pt'
         if not path.exists():
             raise HTTPException(404, f'no bank for "{category}" in {BANKS}')
-        if MOCK:
+        if TRITON:
+            import json
+            js = path.with_suffix('.json')
+            meta = json.loads(js.read_text()) if js.exists() else {}
+            m = {'threshold': meta.get('threshold'), 'meta': meta.get('meta') or meta}
+        elif MOCK:
             m = {'threshold': 3.2, 'meta': {'backbone': 'mock'}}
         else:
             from msdinosam.pipeline import CategoryModel
@@ -128,7 +146,7 @@ class Engine:
         self.models[category] = m
         while len(self.models) > CACHE:
             self.models.popitem(last=False)
-            if not MOCK:
+            if not (MOCK or TRITON):
                 import torch
                 torch.cuda.empty_cache()
         return m
@@ -138,6 +156,11 @@ class Engine:
         if self.state != 'ready':
             raise HTTPException(503, f'model is {self.state}'
                                 + (f': {self.error}' if self.error else ''))
+        if TRITON:          # Triton queues and schedules requests itself
+            model = self.model(category)
+            t1 = time.time()
+            arr, mask, tau = self._triton(pil, category, refine)
+            return arr, mask, tau, model['meta'], 0.0, time.time() - t1
         with self.lock:
             t0 = time.time()
             model = self.model(category)
@@ -150,6 +173,25 @@ class Engine:
                                               refine=refine, fill=True)
                 tau, meta = model.threshold, model.meta
             return arr, mask, tau, meta, t_load, time.time() - t1
+
+
+    def _triton(self, pil, category, refine):
+        import tritonclient.grpc as grpcclient
+        image = np.ascontiguousarray(np.asarray(pil.convert('RGB'), np.uint8))
+        cat = np.array([category.encode()], dtype=np.object_)
+        ref = np.array([refine], dtype=bool)
+        inputs = [grpcclient.InferInput('IMAGE', image.shape, 'UINT8'),
+                  grpcclient.InferInput('CATEGORY', cat.shape, 'BYTES'),
+                  grpcclient.InferInput('REFINE', ref.shape, 'BOOL')]
+        for t, x in zip(inputs, (image, cat, ref)):
+            t.set_data_from_numpy(x)
+        outputs = [grpcclient.InferRequestedOutput(n) for n in ('ANOMALY_MAP', 'MASK', 'THRESHOLD')]
+        try:
+            res = self.client.infer(TRITON_MODEL, inputs, outputs=outputs, client_timeout=600)
+        except Exception as exc:
+            raise HTTPException(502, f'Triton: {exc}')
+        return (res.as_numpy('ANOMALY_MAP'), res.as_numpy('MASK').astype(bool),
+                float(res.as_numpy('THRESHOLD')[0]))
 
 
 def _mock_predict(pil, tau):
@@ -316,7 +358,7 @@ def _startup():
 @app.get('/api/status')
 def status():
     gpu_mem = None
-    if ENGINE.state == 'ready' and not MOCK:
+    if ENGINE.state == 'ready' and not (MOCK or TRITON):
         import torch
         if torch.cuda.is_available():
             free, total = torch.cuda.mem_get_info()

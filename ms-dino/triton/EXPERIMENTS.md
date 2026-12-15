@@ -218,3 +218,24 @@ Reading:
 - Throughput stays at ~0.33 image/s: the single GPU is saturated. Running the steps of different requests at the same time (pipelining) only adds 3 % (0.324 → 0.333).
 - From concurrency 2 the GPU steps of two requests overlap, so each step's compute time roughly doubles (encoders 1.37 → 2.59 s, postprocess 1.61 → 3.0 s): the work is shared, not sped up.
 - Requests queue in front of postprocess (0.05 → 6.05 s), the slowest step; latency grows linearly with concurrency (≈ 3 s × concurrency).
+
+## E14. ViT-B/16 engines (Triton instance, RTX 3060, TensorRT 10.5)
+
+- Layers averaged: 2–9 of 12 (same 12-layer-scale indices as ViT-L's 4–18 of 24); layers 10–12 pruned from the ONNX graph.
+- ONNX 0.24 GB per window size (ViT-L: 0.85 GB). 73 MatMul/Conv layers in FP16, the rest pinned to FP32 (ViT-L: 145).
+- dinov3b_768 engine: 128 MB (ViT-L: 443 MB), batch 1–25, built in 72 s.
+
+## E15. perf_analyzer, ViT-B/16 ensemble (`ms_dino_sam_vitb_ensemble`), gRPC, 1 instance per step
+
+Same setup as E13 (vial 000_regular, SAM on, 30 s windows). ViT-B/16 banks fitted on the Triton instance for vial.
+
+| Concurrency | Throughput (infer/s) | Avg latency | vs ViT-L (E13) |
+|---|---|---|---|
+| 1 | 0.500 | 1.98 s | 0.324 / 3.02 s |
+| 2 | 0.491 | 3.99 s | 0.324 / 5.98 s |
+| 3 | 0.500 | 5.93 s | 0.333 / 8.86 s |
+| 4 | 0.500 | 7.94 s | 0.333 / 11.87 s |
+
+- ViT-B/16: 1.54× the throughput of ViT-L/16 (0.50 vs 0.33 image/s), latency 1.98 s vs 3.02 s at concurrency 1.
+- Same pattern as ViT-L: throughput flat from concurrency 1, the GPU is saturated by one request.
+- Per-step breakdown not recorded for this run.
