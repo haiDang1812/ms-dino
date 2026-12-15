@@ -1,0 +1,16 @@
+# Step 2a of ms_dino_sam_ensemble: DINOv3 ViT-L/16 on the 25 fine windows.
+# 1/model.plan is a TensorRT 10.5 FP16/FP32 mixed-precision engine built on the
+# serving GPU by triton/setup.sh (not in git). It outputs the mean of layers
+# 4..18 without CLS/register tokens: one 1024-d descriptor per 16x16 patch.
+name: "dinov3_768"
+platform: "tensorrt_plan"
+max_batch_size: 0
+
+input [
+  { name: "pixel_values", data_type: TYPE_FP32, dims: [ -1, 3, 768, 768 ] }
+]
+output [
+  { name: "features", data_type: TYPE_FP32, dims: [ -1, 2304, 1024 ] }
+]
+
+instance_group [ { kind: KIND_GPU, count: 1 } ]

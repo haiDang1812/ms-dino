@@ -3,6 +3,7 @@
 Same idea as python_backend/examples/add_sub/client.py.
 
     python triton/client.py --image path/to/img.png --category fabric
+    python triton/client.py --image img.png --category fabric --model ms_dino_sam   # PyTorch model
     python triton/client.py --image img.png --category fabric --url host:8000 --no-refine
 
 Writes <out>/<name>_map.png (heatmap) and <out>/<name>_mask.png next to it.
@@ -17,10 +18,10 @@ import tritonclient.http as httpclient
 from PIL import Image
 from tritonclient.utils import np_to_triton_dtype
 
-MODEL = "ms_dino_sam"
+MODEL = "ms_dino_sam_ensemble"   # preprocess -> TensorRT -> postprocess
 
 
-def infer(client, image, category, refine=True):
+def infer(client, image, category, refine=True, model=MODEL):
     cat = np.array([category.encode()], dtype=np.object_)
     ref = np.array([refine], dtype=bool)
     inputs = [
@@ -33,7 +34,7 @@ def infer(client, image, category, refine=True):
     inputs[2].set_data_from_numpy(ref)
     outputs = [httpclient.InferRequestedOutput(n, binary_data=True)
                for n in ("ANOMALY_MAP", "MASK", "THRESHOLD", "INFER_MS")]
-    res = client.infer(MODEL, inputs, outputs=outputs)
+    res = client.infer(model, inputs, outputs=outputs)
     return (res.as_numpy("ANOMALY_MAP"), res.as_numpy("MASK").astype(bool),
             float(res.as_numpy("THRESHOLD")[0]), float(res.as_numpy("INFER_MS")[0]))
 
@@ -52,15 +53,17 @@ def main():
     ap.add_argument("--url", default="localhost:8000")
     ap.add_argument("--no-refine", action="store_true")
     ap.add_argument("--out", default="triton_out")
+    ap.add_argument("--model", default=MODEL,
+                    help="ms_dino_sam_ensemble (TensorRT) or ms_dino_sam (PyTorch)")
     a = ap.parse_args()
 
     image = np.asarray(Image.open(a.image).convert("RGB"))
     with httpclient.InferenceServerClient(a.url, network_timeout=600,
                                           connection_timeout=600) as client:
-        if not client.is_model_ready(MODEL):
-            raise SystemExit(f"model {MODEL} is not ready on {a.url}")
+        if not client.is_model_ready(a.model):
+            raise SystemExit(f"model {a.model} is not ready on {a.url}")
         t0 = time.time()
-        arr, mask, tau, infer_ms = infer(client, image, a.category, not a.no_refine)
+        arr, mask, tau, infer_ms = infer(client, image, a.category, not a.no_refine, a.model)
         total = time.time() - t0
 
     out = Path(a.out)
@@ -72,7 +75,8 @@ def main():
     verdict = "NG" if mask.any() else "OK"
     print(f"{verdict}  max score {arr.max():.3f}  tau {tau:.3f}  "
           f"defect area {100 * mask.mean():.3f}%")
-    print(f"model {infer_ms / 1000:.2f}s  round trip {total:.2f}s  -> {out}/")
+    step = "postprocess step" if a.model.endswith("ensemble") else "model"
+    print(f"{a.model}: {step} {infer_ms / 1000:.2f}s  round trip {total:.2f}s  -> {out}/")
 
 
 if __name__ == "__main__":
