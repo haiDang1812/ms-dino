@@ -124,6 +124,7 @@ Encoder features (TensorRT → postprocess, 25 × 2304 × 1024 + 9 × 1296 × 10
 | `Socket '0.0.0.0:8001' already in use` | the instance template had already started its own `tritonserver --model-repository=/workspace/models` | setup script stops any running tritonserver first |
 | HF `400 Bad Request` downloading the public memory banks | malformed token in the Authorization header | clean the token, download the public dataset anonymously |
 | Pure FP16 engine → NaN | E4 | mixed precision |
+| `CUDA error: invalid argument` in the ensemble; log: `Failed to allocate CUDA memory with byte size 176947200 ... CNMEM_STATUS_OUT_OF_MEMORY, falling back to pinned system memory` then `failed to load GPU buffers in the Python backend stub` | GPU tensors passed between ensemble steps are staged in Triton's CUDA memory pool, 64 MB by default; WIN_FINE alone is 177 MB (25 × 3 × 768 × 768 × 4 B) | start tritonserver with `--cuda-memory-pool-byte-size=0:2147483648` (~0.5 GB per request in flight) |
 
 ## E10. Preprocess on GPU with DLPack instead of CPU/PIL
 
@@ -163,3 +164,57 @@ Decision: the deployed ensemble uses the GPU preprocess (variant C). Every step 
 | **Total** | **3.26 s** (PyTorch 6.33 s → 1.94×) |
 
 Parity vs PyTorch: verdict 6 / 6, mask IoU mean 0.956, map relative difference median 5.1 %.
+
+## E12. perf_analyzer on the Triton instance, ensemble, 1 instance per step
+
+Triton 2.51.0, RTX 3060 12 GB, HTTP, input `vial/test_public/bad/000_regular.png` (1900 × 1400), SAM on,
+`--cuda-memory-pool-byte-size=0:2147483648`, measurement window 30 s.
+
+Concurrency 1 (35 requests):
+
+| | Value |
+|---|---|
+| Throughput | 0.324 infer/s |
+| Latency avg / p50 / p90 / p99 | 3.022 / 3.001 / 3.013 / 3.720 s |
+| HTTP send + receive | 11.7 ms |
+| Server queue | 0.2 ms |
+
+Per step (server side, average):
+
+| Step | Request latency | Of which compute infer | Input / output copy |
+|---|---|---|---|
+| preprocess (GPU) | 21.8 ms | 7.1 ms | 0.8 / 13.9 ms |
+| dinov3_768 (TensorRT) | 1356 ms | 1353 ms | 1.2 / 2.0 ms |
+| dinov3_576 (TensorRT) | 1348 ms | 1341 ms | 0.8 / 6.0 ms |
+| postprocess (GPU) | 1624 ms | 1616 ms | 4.7 / 2.6 ms |
+
+- The two encoders run in parallel and share the GPU, so each takes ~1.35 s (the 576 engine alone takes ~0.25 s); the encoder stage costs 1.35 s against 1.54 s sequentially in E11.
+- 3.00 s ≈ 0.02 + 1.36 + 1.62: Triton overhead (queue + copies between steps) is < 1 %.
+- postprocess is the slowest step.
+
+## E13. perf_analyzer over gRPC, concurrency 1–4, 1 instance per step
+
+Same setup as E12, `-i grpc -u localhost:8001`.
+
+| Concurrency | Throughput (infer/s) | Avg latency | p99 latency | Queue before postprocess |
+|---|---|---|---|---|
+| 1 | 0.324 | 3.02 s | 3.32 s | 0.05 s |
+| 2 | 0.324 | 5.98 s | 6.72 s | 0.34 s |
+| 3 | 0.333 | 8.86 s | 9.24 s | 3.01 s |
+| 4 | 0.333 | 11.87 s | 12.34 s | 6.05 s |
+
+Compute time per step (compute infer, average):
+
+| Concurrency | dinov3_768 | dinov3_576 | postprocess | preprocess |
+|---|---|---|---|---|
+| 1 | 1.37 s | 1.36 s | 1.61 s | 5 ms |
+| 2 | 2.59 s | 2.59 s | 2.99 s | 6 ms |
+| 3 | 2.59 s | 2.59 s | 3.02 s | 6 ms |
+| 4 | 2.59 s | 2.59 s | 3.03 s | 5 ms |
+
+gRPC vs HTTP at concurrency 1: 3.018 s vs 3.022 s; client-side cost 0.7 ms (gRPC marshal) vs 11.7 ms (HTTP send/recv). Client and server are on the same machine, so transport is negligible either way.
+
+Reading:
+- Throughput stays at ~0.33 image/s: the single GPU is saturated. Running the steps of different requests at the same time (pipelining) only adds 3 % (0.324 → 0.333).
+- From concurrency 2 the GPU steps of two requests overlap, so each step's compute time roughly doubles (encoders 1.37 → 2.59 s, postprocess 1.61 → 3.0 s): the work is shared, not sped up.
+- Requests queue in front of postprocess (0.05 → 6.05 s), the slowest step; latency grows linearly with concurrency (≈ 3 s × concurrency).

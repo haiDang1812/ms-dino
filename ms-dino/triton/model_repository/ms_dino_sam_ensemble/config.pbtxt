@@ -1,6 +1,6 @@
 # MS-DINO-SAM as a Triton ensemble:
 #
-#   IMAGE ──> preprocess (Python, CPU) ──WIN_FINE──> dinov3_768 (TensorRT) ──┐
+#   IMAGE ──> preprocess (Python, GPU) ──WIN_FINE──> dinov3_768 (TensorRT) ──┐
 #     │                               └──WIN_CTX───> dinov3_576 (TensorRT) ──┤
 #     └──────────────── IMAGE, CATEGORY, REFINE ──────────> postprocess (Python, GPU)
 #                                                            └─> ANOMALY_MAP, MASK, THRESHOLD

@@ -27,3 +27,4 @@ triton_out/
 triton/trt/onnx/
 triton/trt/engines/
 *.plan
+banks_vitb/

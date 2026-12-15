@@ -32,7 +32,8 @@ class TritonPythonModel:
 
         cfg = json.loads(args["model_config"])
         params = {k: v["string_value"] for k, v in cfg.get("parameters", {}).items()}
-        self.banks_dir = Path(params.get("banks_dir") or REPO / "banks")
+        banks_dir = Path(params.get("banks_dir") or "banks")
+        self.banks_dir = banks_dir if banks_dir.is_absolute() else REPO / banks_dir
         self.max_cached = int(params.get("max_cached_categories") or 2)
 
         self.torch, self.config = torch, config

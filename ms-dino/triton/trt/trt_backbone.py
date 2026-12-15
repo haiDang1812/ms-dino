@@ -1,6 +1,6 @@
 """Drop-in replacement for ``msdinosam.backbone.Backbone`` running TensorRT engines.
 
-``extract(imgs, layers)`` returns the same [B, N_patches, 1024] float tensor as
+``extract(imgs, layers)`` returns the same [B, N_patches, C] float tensor as
 the PyTorch backbone; the layer average is baked into the engine, so
 ``layers`` is only checked, not used. One engine per window size.
 """
@@ -14,11 +14,12 @@ BAKED_LAYERS = [4, 6, 8, 10, 12, 14, 16, 18]
 
 class TRTBackbone:
     def __init__(self, engines, device="cuda:0", patch=16, n_reg=4, n_layers=24,
-                 name="v3_large_trt"):
+                 name="v3_large_trt", baked_layers=None):
         """``engines``: {resolution: path to .plan}."""
         self.device, self.patch, self.n_reg, self.n_layers, self.name = (
             device, patch, n_reg, n_layers, name)
         self.model = None
+        self.baked_layers = list(baked_layers or BAKED_LAYERS)
         self._logger = trt.Logger(trt.Logger.WARNING)
         runtime = trt.Runtime(self._logger)
         self._eng = {}
@@ -31,8 +32,8 @@ class TRTBackbone:
 
     @torch.no_grad()
     def extract(self, imgs, layers):
-        if list(layers) != BAKED_LAYERS:
-            raise ValueError(f"engine averages layers {BAKED_LAYERS}, asked for {list(layers)}")
+        if list(layers) != self.baked_layers:
+            raise ValueError(f"engine averages layers {self.baked_layers}, asked for {list(layers)}")
         res = imgs.shape[-1]
         if res not in self._eng:
             raise ValueError(f"no TensorRT engine for {res}x{res}; have {sorted(self._eng)}")
